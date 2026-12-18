@@ -1,183 +1,183 @@
-# Soldium Dashboard — Back Office for a Telegram SMM Store
+# Soldium Dashboard — Back-office d'une boutique SMM sur Telegram
 
-> The FastAPI back office that runs the whole Soldium business: a **tree-structured service catalog of any depth** with a publish workflow, multi-provider mapping, deposits & withdrawals, orders, recurring jobs, broadcasts, financial analytics and automatic alerts.
+> Le back-office FastAPI qui pilote toute l'activité Soldium : un **catalogue de services en arborescence de profondeur illimitée** avec workflow de publication, association multi-fournisseurs, dépôts et retraits, commandes, tâches récurrentes, diffusions, analyses financières et alertes automatiques.
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![Jinja2](https://img.shields.io/badge/Jinja2-B41717?logo=jinja&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-aiosqlite-003B57?logo=sqlite&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-560%2B-brightgreen?logo=pytest)
-![Endpoints](https://img.shields.io/badge/API%20endpoints-130%2B-blue)
+![Endpoints](https://img.shields.io/badge/endpoints%20API-130%2B-blue)
 
-Part of the **Soldium** platform:
+Fait partie de la plateforme **Soldium** :
 [🤖 Bot](https://github.com/anasselmouman/soldium-bot) ·
-[🛠 Admin Dashboard](https://github.com/anasselmouman/soldium-dashboard) ·
-[🌐 Landing Page](https://github.com/anasselmouman/soldium-landing) ([live](https://soldium-landing.vercel.app))
+[🛠 Tableau de bord](https://github.com/anasselmouman/soldium-dashboard) ·
+[🌐 Site vitrine](https://github.com/anasselmouman/soldium-landing) ([en ligne](https://soldium-landing.vercel.app))
 
 ---
 
-<!-- Add a screenshot of the dashboard here, e.g.:
-![Dashboard](docs/screenshots/dashboard.png)
+<!-- Ajouter ici une capture du tableau de bord, par ex. :
+![Tableau de bord](docs/screenshots/dashboard.png)
 -->
 
-## At a glance
+## En bref
 
 | | |
 |---|---|
-| **20+ admin pages** | catalog, orders, users, deposits, withdrawals, providers, analytics, broadcasts… |
-| **130+ REST endpoints** | grouped in 17 FastAPI routers |
-| **560+ automated tests** | catalog rules, money flows, migrations, alerts |
-| **Shared database** | the [Telegram bot](https://github.com/anasselmouman/soldium-bot) reads what this dashboard publishes |
+| **20+ pages d'administration** | catalogue, commandes, utilisateurs, dépôts, retraits, fournisseurs, analyses, diffusions… |
+| **130+ endpoints REST** | répartis en 17 routers FastAPI |
+| **560+ tests automatisés** | règles du catalogue, flux financiers, migrations, alertes |
+| **Base de données partagée** | le [bot Telegram](https://github.com/anasselmouman/soldium-bot) lit ce que ce tableau de bord publie |
 
 ---
 
-## ⭐ The Catalog engine
+## ⭐ Le moteur de catalogue
 
-The heart of the project. Services are not stored in a fixed *platform → category → service* list: they live in a **tree of unlimited depth**, where the admin can create any number of headings and sub-headings and place services at any level.
+Le cœur du projet. Les services ne sont pas rangés dans une liste figée *plateforme → catégorie → service* : ils vivent dans une **arborescence de profondeur illimitée**, où l'administrateur crée autant de rubriques et sous-rubriques qu'il le souhaite et place les services à n'importe quel niveau.
 
-*Example structure:*
+*Exemple de structure :*
 
 ```
 📁 Instagram
-├── 📁 Followers
-│   ├── 📁 Arab followers
-│   │   ├── 🛒 Followers — real accounts      (per 1000 · 25.00 MAD)
-│   │   └── 🛒 Followers — no refill          (per 1000 · 12.00 MAD)
-│   └── 🛒 Followers — worldwide              (per 1000 ·  9.00 MAD)
+├── 📁 Abonnés
+│   ├── 📁 Abonnés arabes
+│   │   ├── 🛒 Abonnés — comptes réels       (par 1000 · 25.00 MAD)
+│   │   └── 🛒 Abonnés — sans recharge       (par 1000 · 12.00 MAD)
+│   └── 🛒 Abonnés — monde                   (par 1000 ·  9.00 MAD)
 ├── 📁 Reels
-│   └── 📁 Views
-│       └── 📁 Fast delivery
-│           └── 🛒 Reel views — instant       (per 1000 ·  1.50 MAD)
+│   └── 📁 Vues
+│       └── 📁 Livraison rapide
+│           └── 🛒 Vues Reels — instantané   (par 1000 ·  1.50 MAD)
 📁 TikTok
 └── …
 ```
 
-### How the tree is modeled
+### Modélisation de l'arborescence
 
-- **Headings (nodes)** and **services** are separate entities, placed in the tree through a single `entries` table (`parent_entry_id` + `sort_order`). A database `CHECK` guarantees each entry is *either* a heading *or* a service.
-- Ancestor / descendant queries power breadcrumbs, filtering a whole branch, and moving sub-trees.
-- Structural safety: placement checks detect **cycles** and **broken ancestor chains** before anything reaches customers.
+- Les **rubriques (nœuds)** et les **services** sont des entités distinctes, placées dans l'arbre via une seule table `entries` (`parent_entry_id` + `sort_order`). Une contrainte `CHECK` garantit que chaque entrée est *soit* une rubrique, *soit* un service.
+- Les requêtes sur les ancêtres et descendants alimentent le fil d'Ariane, le filtrage d'une branche entière et le déplacement de sous-arbres.
+- Sécurité structurelle : les contrôles d'emplacement détectent les **cycles** et les **chaînes d'ancêtres rompues** avant que quoi que ce soit n'atteigne les clients.
 
-### Managing the tree (admin UI)
+### Gestion de l'arborescence (interface admin)
 
-- Create, rename, archive and **move** headings and services anywhere in the tree; **reorder** siblings.
-- Search and filter services by branch, status or provider.
-- **Delete preview** — shows what a deletion would affect before it happens; archive / restore instead of losing data.
-- Side inspector with tabs for details, price, provider source, readiness and history.
+- Créer, renommer, archiver et **déplacer** rubriques et services n'importe où dans l'arbre ; **réordonner** les éléments d'un même niveau.
+- Rechercher et filtrer les services par branche, statut ou fournisseur.
+- **Aperçu avant suppression** — montre l'impact d'une suppression avant de l'exécuter ; archivage / restauration pour ne perdre aucune donnée.
+- Panneau d'inspection latéral avec onglets : détails, prix, source fournisseur, conformité et historique.
 
-### Service model
+### Modèle de service
 
-Each service carries its own commercial profile:
+Chaque service possède son propre profil commercial :
 
-- **Type** (followers, likes, views, comments, shares, saves, members, live viewers…)
-- **Ordering mode** — by quantity or as a fixed package, with min / max quantity
-- **Pricing mode** — per 1000, per unit or fixed package; amounts stored as **integer millimes** to avoid floating-point errors
-- **Fulfillment** — automatic through a provider, or manual by an admin
-- **Target policy** — which kind of link the customer must send (profile, post, video…)
+- **Type** (abonnés, likes, vues, commentaires, partages, enregistrements, membres, spectateurs en direct…)
+- **Mode de commande** — à la quantité ou en pack fixe, avec quantité min / max
+- **Mode de tarification** — pour 1000, à l'unité ou pack fixe ; montants stockés en **millimes entiers** pour éviter les erreurs de virgule flottante
+- **Exécution** — automatique via un fournisseur, ou manuelle par un administrateur
+- **Politique de cible** — type de lien que le client doit fournir (profil, publication, vidéo…)
 
-### From draft to customer: the publish pipeline
+### Du brouillon au client : le pipeline de publication
 
 ```mermaid
 flowchart LR
-    D[Draft service] --> R{Readiness checks}
-    R -- fail --> D
-    R -- pass --> P[Publish<br/>immutable snapshot]
-    P --> S[Storefront projection]
-    S --> B[Telegram bot]
-    P -. unpublish .-> X[Hidden from customers]
+    D[Service brouillon] --> R{Contrôles de conformité}
+    R -- échec --> D
+    R -- succès --> P[Publication<br/>instantané immuable]
+    P --> S[Projection boutique]
+    S --> B[Bot Telegram]
+    P -. dépublication .-> X[Masqué aux clients]
 ```
 
-- **7 readiness checks** before publishing: basic info, placement in the tree, commercial profile, provider source, price, target policy, fulfillment mode.
-- **Publish preview** shows exactly what customers will see.
-- Publishing stores an **immutable snapshot** (name, price, limits, provider, full location path, content fingerprint). Customers only see published services, placed by their published location path, so admins can rework the live tree **without breaking the storefront** until they publish again.
-- Full **publication history** with publish / unpublish events.
+- **7 contrôles de conformité** avant publication : informations de base, emplacement dans l'arbre, profil commercial, source fournisseur, prix, politique de cible, mode d'exécution.
+- **Aperçu de publication** montrant exactement ce que verront les clients.
+- La publication enregistre un **instantané immuable** (nom, prix, limites, fournisseur, chemin complet, empreinte du contenu). Les clients ne voient que les services publiés, placés selon leur chemin publié : l'administrateur peut donc remanier l'arborescence **sans casser la boutique** jusqu'à la prochaine publication.
+- **Historique complet des publications** (publication / dépublication).
 
-### Price & provider history
+### Historique des prix et des fournisseurs
 
-- Price changes never overwrite: the old price becomes *historical* with its validity period, giving a complete **price history**.
-- Each service has one active **execution source** (provider + account + provider service ID). Switching provider keeps the old source as history and writes an **append-only audit event** (who, when, from what, to what).
+- Un changement de prix n'écrase jamais l'ancien : celui-ci devient *historique* avec sa période de validité, ce qui donne un **historique des prix** complet.
+- Chaque service a une seule **source d'exécution** active (fournisseur + compte + identifiant du service chez le fournisseur). Changer de fournisseur conserve l'ancienne source dans l'historique et écrit un **événement d'audit en ajout seul** (qui, quand, de quoi, vers quoi).
 
-### Provider discovery & mapping
+### Découverte et association des fournisseurs
 
-- Take a **snapshot** of each provider's catalog (a failed fetch is never treated as an empty catalog).
-- **Review** provider services, **map** them to Soldium services, preview the effect of applying a mapping, then apply or unmap — with mapping history.
-- Several Soldium services can share the same provider service.
+- Prendre un **instantané** du catalogue de chaque fournisseur (un échec de récupération n'est jamais traité comme un catalogue vide).
+- **Examiner** les services des fournisseurs, les **associer** aux services Soldium, prévisualiser l'effet d'une association, puis l'appliquer ou la retirer — avec historique.
+- Plusieurs services Soldium peuvent partager le même service fournisseur.
 
 ---
 
-## Other modules
+## Autres modules
 
-| Module | What it does |
+| Module | Rôle |
 |---|---|
-| 👥 **Users** | Search users, full profile with activity logs, adjust balance, change referral level |
-| 💳 **Deposits** | Queue of pending deposits — approve / reject; balance credited atomically and the user notified on Telegram |
-| 💸 **Withdrawals** | Approve / reject referral and balance withdrawals |
-| 📦 **Orders** | Browse and filter all orders, correct statuses |
-| ✋ **Manual orders** | Queue for services fulfilled by hand: complete, reject (with refund) or notify the customer |
-| 🔁 **Scheduled orders** | Recurring provider orders every *N* days, with optional **random quantity range**; pause, resume, run now, run history |
-| 🔌 **Providers** | Register multiple SMM providers and accounts, check balances |
-| 📣 **Broadcasts** | Message all users or selected users, parallel delivery tracked as jobs, optional auto-delete, **timed announcements** shown on every `/start` while active |
-| 📊 **Analytics** | Cash-flow, payment-gateway breakdown, daily net profit (sales − provider cost − referral cost), order status, **liquidity** (deposits, withdrawals, liabilities, free cash), top services & customers |
-| 🚨 **Alerts** | Background scanner: stuck orders, stale submitted orders, old manual orders, old deposits / withdrawals, low provider balance, stale prices, low-margin services — with severity levels and optional Telegram alerts |
-| 🔔 **Notifications** | Admin notification center with read / unread state |
-| 🔐 **Auth** | Login with HMAC-signed session cookies and "remember me", enforced by middleware |
+| 👥 **Utilisateurs** | Recherche, profil complet avec journal d'activité, ajustement du solde, changement de niveau de parrainage |
+| 💳 **Dépôts** | File des dépôts en attente — valider / refuser ; solde crédité de façon atomique et client notifié sur Telegram |
+| 💸 **Retraits** | Valider / refuser les retraits (parrainage et solde) |
+| 📦 **Commandes** | Consulter et filtrer toutes les commandes, corriger les statuts |
+| ✋ **Commandes manuelles** | File des services exécutés à la main : terminer, refuser (avec remboursement) ou notifier le client |
+| 🔁 **Commandes planifiées** | Commandes récurrentes tous les *N* jours, avec **quantité aléatoire** optionnelle dans une plage ; pause, reprise, exécution immédiate, historique des exécutions |
+| 🔌 **Fournisseurs** | Enregistrer plusieurs fournisseurs SMM et comptes, consulter les soldes |
+| 📣 **Diffusions** | Envoyer un message à tous ou à des utilisateurs choisis, envoi parallèle suivi sous forme de tâches, suppression automatique optionnelle, **annonces temporaires** affichées à chaque `/start` tant qu'elles sont actives |
+| 📊 **Analyses** | Flux de trésorerie, répartition par moyen de paiement, bénéfice net quotidien (ventes − coût fournisseur − coût parrainage), statuts des commandes, **liquidité** (dépôts, retraits, engagements, trésorerie disponible), meilleurs services et clients |
+| 🚨 **Alertes** | Analyse en arrière-plan : commandes bloquées, commandes soumises sans suivi, anciennes commandes manuelles, dépôts / retraits en attente, solde fournisseur bas, prix obsolètes, services à faible marge — avec niveaux de gravité et alertes Telegram optionnelles |
+| 🔔 **Notifications** | Centre de notifications admin avec statut lu / non lu |
+| 🔐 **Authentification** | Connexion par cookies de session signés HMAC et « se souvenir de moi », appliquée par un middleware |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Admin((Admin)) --> W[Web UI<br/>Jinja2 + JS]
-    W --> API[FastAPI routers]
+    Admin((Administrateur)) --> W[Interface web<br/>Jinja2 + JS]
+    W --> API[Routers FastAPI]
     API --> CC[catalog_core]
-    API --> DB[(Shared SQLite)]
+    API --> DB[(SQLite partagée)]
     CC --> DB
-    API --> P[SMM providers API]
-    API -. notify .-> T[Telegram Bot API]
+    API --> P[API fournisseurs SMM]
+    API -. notifie .-> T[API Telegram Bot]
     Bot[Soldium Bot] <--> DB
 ```
 
 ```
 soldium-dashboard/
-├── main.py          # FastAPI app, workers, health check
-├── routers/         # REST API + web pages
-├── catalog_core/    # Catalog domain: tree, pricing, publication, providers
-├── middleware/      # Auth middleware
-├── services/        # Provider registry & sync bridge
-├── templates/       # Jinja2 pages
-├── static/          # JS & images
-└── tests/           # 560+ pytest tests
+├── main.py          # Application FastAPI, tâches de fond, health check
+├── routers/         # API REST + pages web
+├── catalog_core/    # Domaine catalogue : arbre, prix, publication, fournisseurs
+├── middleware/      # Middleware d'authentification
+├── services/        # Registre et synchro des fournisseurs
+├── templates/       # Pages Jinja2
+├── static/          # JS et images
+└── tests/           # 560+ tests pytest
 ```
 
-### Engineering highlights
+### Points techniques marquants
 
-- **Zero-downtime catalog migration** — the old flat catalog was moved to the new tree engine in phases: dry-run import with a read-only guard, reconciliation reports, shadow comparison of both storefronts, customer-parity checks, a controlled pilot, a rehearsed rollback, then cutover behind a feature flag.
-- **Database-level guarantees** — `CHECK` constraints, foreign keys and partial unique indexes enforce valid states (exactly one active price and one active provider source per service, valid entry types, each heading/service placed once).
-- **Shared database contract** with the bot, verified by schema checks at startup and cross-process migration locks.
-- **Clear API errors** — validation and DB conflicts are mapped to meaningful HTTP codes (e.g. 409) and shown in the UI.
+- **Migration du catalogue sans interruption** — l'ancien catalogue plat a été migré vers le nouveau moteur arborescent par étapes : import à blanc protégé en lecture seule, rapports de réconciliation, comparaison « shadow » des deux boutiques, contrôles de parité côté client, pilote contrôlé, retour arrière répété, puis bascule derrière un feature flag.
+- **Garanties au niveau de la base** — contraintes `CHECK`, clés étrangères et index uniques partiels imposent des états valides (exactement un prix actif et une source fournisseur active par service, types d'entrée valides, chaque rubrique / service placé une seule fois).
+- **Contrat de base partagée** avec le bot, vérifié par des contrôles de schéma au démarrage et des verrous de migration inter-processus.
+- **Erreurs API claires** — les erreurs de validation et les conflits en base sont traduits en codes HTTP pertinents (ex. 409) et affichés dans l'interface.
 
-## Tech stack
+## Stack technique
 
-| Area | Tools |
+| Domaine | Outils |
 |---|---|
 | Backend | Python 3.12, FastAPI, Uvicorn, asyncio |
-| Frontend | Jinja2 templates, vanilla JavaScript |
-| Data | SQLite via aiosqlite |
-| Integrations | SMM provider REST APIs, Telegram Bot API (aiohttp) |
-| Testing | pytest |
+| Frontend | Templates Jinja2, JavaScript natif |
+| Données | SQLite via aiosqlite |
+| Intégrations | API REST des fournisseurs SMM, API Telegram Bot (aiohttp) |
+| Tests | pytest |
 
-## Getting started
+## Démarrage
 
 ```bash
 git clone https://github.com/anasselmouman/soldium-dashboard.git
 cd soldium-dashboard
 python -m venv .venv
-.venv\Scripts\activate        # Windows  (Linux/macOS: source .venv/bin/activate)
+.venv\Scripts\activate        # Windows  (Linux/macOS : source .venv/bin/activate)
 pip install -r requirements.txt
-cp .env.example .env          # set ADMIN_USERNAME, ADMIN_PASSWORD, SECRET_KEY, SOLDIUM_DB_PATH
+cp .env.example .env          # définir ADMIN_USERNAME, ADMIN_PASSWORD, SECRET_KEY, SOLDIUM_DB_PATH
 uvicorn main:app --reload
 ```
 
-Open <http://localhost:8000> and sign in. `SOLDIUM_DB_PATH` should point to the bot's database so both apps share the same data.
+Ouvrez <http://localhost:8000> et connectez-vous. `SOLDIUM_DB_PATH` doit pointer vers la base du bot afin que les deux applications partagent les mêmes données.
 
 ## Tests
 
@@ -185,6 +185,6 @@ Open <http://localhost:8000> and sign in. `SOLDIUM_DB_PATH` should point to the 
 pytest
 ```
 
-## Author
+## Auteur
 
 **Anass El Mouman** — [GitHub](https://github.com/anasselmouman)
