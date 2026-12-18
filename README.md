@@ -16,9 +16,16 @@ Fait partie de la plateforme **Soldium** :
 
 ---
 
-<!-- Ajouter ici une capture du tableau de bord, par ex. :
-![Tableau de bord](docs/screenshots/dashboard.png)
--->
+## Captures d'écran
+
+![Arborescence du catalogue](docs/screenshots/catalog-tree.jpg)
+*Gestion de l'arborescence du catalogue : rubriques et services imbriqués, avec le panneau d'actions (modifier, déplacer, monter / descendre, archiver).*
+
+| Alertes système | Analyses financières |
+|:---:|:---:|
+| <img src="docs/screenshots/alerts.jpg" alt="Alertes système"/> | <img src="docs/screenshots/analytics.jpg" alt="Analyses financières"/> |
+
+*L'interface d'administration est en arabe (RTL).*
 
 ## En bref
 
